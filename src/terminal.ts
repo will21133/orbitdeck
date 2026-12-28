@@ -69,19 +69,24 @@ export class Tabs {
       term.loadAddon(gl);
     } catch { /* it draws with elements instead */ }
     fit.fit();
-    term.onData((d) => { if (tab.over) { if (d === '\r') void this.close(tab); } else this.src.write(tab.id, d); });
+    // The console of Windows asks where the cursor is before it does anything else, and that may happen before the
+    // number of the new shell is known here: what is said until then is kept and handed over
+    let early = '', shown = 0;
+    term.onData((d) => { if (tab.over) { if (d === '\r') void this.close(tab); } else if (tab.id) this.src.write(tab.id, d); else early += d; });
     term.onResize(({ cols, rows }) => { if (tab.id) this.src.resize(tab.id, cols, rows); this.onsize(cols, rows); });
     term.onTitleChange((t) => { tab.named = !!t.trim(); if (tab.named) tab.title = t.trim().slice(0, 60); this.heads(); });
     term.attachCustomKeyEventHandler((e) => !((e.metaKey && !e.ctrlKey && !e.altKey && !['Backspace', 'ArrowLeft', 'ArrowRight'].includes(e.key)) || (!MAC && e.ctrlKey && e.shiftKey && !e.altKey)));
     try {
       tab.id = await this.src.open({ cols: term.cols, rows: term.rows, cwd: dir || from?.cwd || undefined, shell: this.set.shell || undefined }, (b) => {
-        term.write(b, () => this.src.drawn(tab.id, b.length));
+        term.write(b, () => { if (tab.id) this.src.drawn(tab.id, b.length); else shown += b.length; });
         if (this.list[this.now] !== tab && !tab.news) tab.news = true, this.heads();
       }, (code) => {
         tab.over = true;
         if (code === 0) return void this.close(tab);
         term.write(`\r\n\x1b[2m${L(`The shell has ended (${code}). Press Enter to close this tab.`, `终端已结束（${code}）。按回车关闭这个标签页。`)}\x1b[0m`);
       });
+      if (early) this.src.write(tab.id, early);
+      if (shown) this.src.drawn(tab.id, shown);
       this.src.resize(tab.id, term.cols, term.rows);
     } catch (e) {
       tab.over = true;

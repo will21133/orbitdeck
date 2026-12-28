@@ -34,6 +34,7 @@ export async function run(space: StarSystem, tabs: Tabs, now: () => { stats: Sta
     out.agents = now().crew.length;
     const shot = await space.photo();
     picture = Array.from(shot);
+    if (out.shell === -1) out.said = text().trimEnd().slice(-500);
     out.ok = [out.prompt, out.shell, out.numbers].every((x) => (x as number) >= 0) && h.strip.length > 2;
   } catch (e) {
     out.error = String((e as Error)?.stack ?? e);

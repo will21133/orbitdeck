@@ -621,7 +621,7 @@ export class StarSystem {
   }
   /** Names stand beside their bodies: at the right, or else at the left. Where there is no room, the smaller one is silent. */
   private tell(over: Planet | undefined, dt: number) {
-    const k = this.at.scale, R = 50 * k, small = k < 0.62, [from, to] = this.edge, t = this.time, T = this.theme;
+    const k = this.at.scale, R = 50 * k, small = k < 0.4, [from, to] = this.edge, t = this.time, T = this.theme;
     const taken: number[][] = this.world === 'stars' ? [[this.at.cx - R, this.at.cy - R, 2 * R, 2 * R]] : this.world === 'city' ? this.planets.map((p) => [p.x - p.w / 2, p.y - p.h - 6, p.w, p.h]) : [];
     const free = (x: number, y: number, w: number, h: number) => x >= from && x + w <= to && !taken.some((b) => x < b[0] + b[2] && b[0] < x + w && y < b[1] + b[3] && b[1] < y + h);
     const fade = 1 - Math.exp(-dt * 9), b = this.words;
