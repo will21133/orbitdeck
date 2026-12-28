@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Orbitdeck: a sci-fi terminal that shows your computer as a living world"
+abstract: "A terminal and system monitor. The processor is a star, programs are planets, AI coding agents are ships. Real data, no network."
+type: software
+license: GPL-3.0-or-later
+version: 0.1.0
+authors:
+  - alias: will21133
