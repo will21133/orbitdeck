@@ -128,7 +128,7 @@ jobs:
       - name: System libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file xvfb imagemagick x11-utils
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file xvfb imagemagick x11-utils openbox dbus
       - run: npm ci
       - name: Build packages
         run: npx tauri build --bundles deb,appimage
@@ -136,9 +136,10 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
       - name: Install and self-test
         run: |
+          # Without a session bus, which every desktop has, GTK waits 25 seconds before it shows a window
           check() {
             local log="$RUNNER_TEMP/selftest-$1.json"; shift
-            ORBITDECK_SELFTEST="$log" timeout 150 xvfb-run -a -s '-screen 0 1440x900x24' bash -c 'shot="$1"; shift; "$@" & p=$!; for n in 1 2 3 4; do sleep 4; import -window root "$shot-$n.png" || true; done; xwininfo -root -tree | grep -i orbit; wait $p' _ "${log%.json}-screen" "$@" > "$log.out" 2>&1 || true
+            ORBITDECK_SELFTEST="$log" timeout 150 xvfb-run -a -s '-screen 0 1440x900x24' dbus-run-session -- bash -c '(openbox 2>/dev/null &); shot="$1"; shift; "$@" & p=$!; for n in 1 2 3 4; do sleep 4; import -window root "$shot-$n.png" || true; done; xwininfo -root -tree | grep -i orbit; wait $p' _ "${log%.json}-screen" "$@" > "$log.out" 2>&1 || true
             cat "$log.out" || true
             cat "$log" || { cat "$log.out"; return 1; }
             grep -q '"ok":true' "$log"

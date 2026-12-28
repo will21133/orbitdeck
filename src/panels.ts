@@ -98,6 +98,8 @@ export class Panels {
     if (fresh) this.net.push([s.down, s.up]), this.net.splice(0, this.net.length - 62), (this.step = 0);
     put(e.down, `↓ ${bytes(s.down)}/s`);
     put(e.up, `↑ ${bytes(s.up)}/s`);
+    // A line that has just been filled moves everything below it
+    this.places = null;
   }
   /** The programs that hold the most, each with the colour it has in the picture */
   private largest(s: Stats) {

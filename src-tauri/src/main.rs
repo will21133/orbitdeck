@@ -125,7 +125,11 @@ fn main() {
                 w = w.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
             }
             if std::env::var_os("ORBITDECK_SELFTEST").is_some() {
-                w = w.focused(false).initialization_script("window.__SELFTEST = true");
+                w = w.initialization_script("window.__SELFTEST = true");
+                // On a developer's Mac it stays in the background
+                if cfg!(target_os = "macos") {
+                    w = w.focused(false);
+                }
             }
             w = w.on_navigation(|u| matches!(u.scheme(), "tauri" | "about") || u.host_str().is_some_and(|h| h == "tauri.localhost" || h == "localhost"));
             w.build()?;

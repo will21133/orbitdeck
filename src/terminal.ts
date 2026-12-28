@@ -74,7 +74,14 @@ export class Tabs {
     let early = '', shown = 0;
     term.onData((d) => { if (tab.over) { if (d === '\r') void this.close(tab); } else if (tab.id) this.src.write(tab.id, d); else early += d; });
     term.onResize(({ cols, rows }) => { if (tab.id) this.src.resize(tab.id, cols, rows); this.onsize(cols, rows); });
-    term.onTitleChange((t) => { tab.named = !!t.trim(); if (tab.named) tab.title = t.trim().slice(0, 60); this.heads(); });
+    term.onTitleChange((t) => {
+      // Windows names a console after the path of its program: the program is enough
+      const exe = t.match(/^(?:[^:\\]+: )?[A-Z]:\\.*\\([^\\]+?)(?:\.exe)?\s*$/i);
+      t = exe ? (/^powershell$/i.test(exe[1]) ? 'PowerShell' : exe[1]) : t.trim();
+      tab.named = !!t;
+      if (t) tab.title = t.slice(0, 60);
+      this.heads();
+    });
     term.attachCustomKeyEventHandler((e) => !((e.metaKey && !e.ctrlKey && !e.altKey && !['Backspace', 'ArrowLeft', 'ArrowRight'].includes(e.key)) || (!MAC && e.ctrlKey && e.shiftKey && !e.altKey)));
     try {
       tab.id = await this.src.open({ cols: term.cols, rows: term.rows, cwd: dir || from?.cwd || undefined, shell: this.set.shell || undefined }, (b) => {
