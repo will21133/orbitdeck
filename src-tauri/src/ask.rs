@@ -152,19 +152,29 @@ mod tests {
         };
         std::env::set_var("ORBITDECK_PATH", format!("{}:/usr/bin:/bin", d.display()));
         let a = Asker::default();
+        // Linux does not start a file that somebody still has open for writing, and the other tests start programs
+        // at the same time, which inherit it for a moment
+        fn ask(a: &Asker, q: &str, say: impl Fn(&str)) -> Result<(), String> {
+            loop {
+                match a.ask("claude", q, &say) {
+                    Err(e) if e.contains("Text file busy") => std::thread::sleep(Duration::from_millis(20)),
+                    r => return r,
+                }
+            }
+        }
         let got = Mutex::new(String::new());
         // The question comes in on the standard input; a Chinese letter is cut in two
         tool("read q; printf 'You asked: %s \\344\\270' \"$q\"; sleep 0.2; printf '\\255'; pwd | grep -q orbitdeck-ask && printf ' here'");
-        a.ask("claude", "why?\n", |s| got.lock().unwrap().push_str(s)).unwrap();
+        ask(&a, "why?\n", |s| got.lock().unwrap().push_str(s)).unwrap();
         assert_eq!(*got.lock().unwrap(), "You asked: why? 中 here");
         tool("echo 'Not logged in'; exit 1");
-        assert_eq!(a.ask("claude", "x", |_| {}), Err("Not logged in".into()));
+        assert_eq!(ask(&a, "x", |_| {}), Err("Not logged in".into()));
         tool("echo broken >&2; exit 2");
-        assert_eq!(a.ask("claude", "x", |_| {}), Err("broken".into()));
+        assert_eq!(ask(&a, "x", |_| {}), Err("broken".into()));
         tool("exec sleep 30");
         let (b, t) = (a.clone(), Instant::now());
         std::thread::spawn(move || { std::thread::sleep(Duration::from_millis(400)); b.stop() });
-        assert_eq!(a.ask("claude", "x", |_| {}), Err("stopped".into()));
+        assert_eq!(ask(&a, "x", |_| {}), Err("stopped".into()));
         assert!(t.elapsed() < Duration::from_secs(5));
         assert!(a.ask("nobody", "x", |_| {}).is_err());
         std::fs::remove_dir_all(&d).unwrap();
