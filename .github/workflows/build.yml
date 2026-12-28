@@ -194,10 +194,9 @@ jobs:
           path: dist
           pattern: Orbitdeck-*
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            dist/*.*
-            dist/**/*.deb
-            dist/**/*.AppImage
-          generate_release_notes: true
+      # A release that is there already keeps its files
+      - run: gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || gh release create "$TAG" -R "$REPO" --verify-tag --generate-notes $(find dist -type f)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}

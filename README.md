@@ -51,7 +51,7 @@ If you miss [eDEX-UI](https://github.com/GitSquared/edex-ui), which was archived
 
 ## Install
 
-The first release is being tested on all systems. Until it is there, you can [build it yourself](#build-it-yourself). After that, take the file for your system from the releases page.
+Take the file for your system from the [releases page](https://github.com/will21133/orbitdeck/releases/latest).
 
 - **macOS**: open the `.dmg` and drag Orbitdeck to Applications. It is not notarised by Apple. The first time macOS will refuse: open System Settings → Privacy & Security and choose “Open Anyway”.
 - **Windows**: run the installer. SmartScreen may warn: More info → Run anyway.
