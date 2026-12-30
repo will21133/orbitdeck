@@ -13,7 +13,8 @@ export async function run(space: StarSystem, tabs: Tabs, now: () => { stats: Sta
     const text = () => { const b = tabs.current?.buffer.active; return b ? Array.from({ length: b.length }, (_, i) => b.getLine(i)?.translateToString(true) ?? '').join('\n') : ''; };
     out.prompt = await until(() => text().trim().length > 0, 15);
     tabs.current!.input(/Win/.test(navigator.platform) ? 'echo "orbit-$(40+2)"\r' : 'echo orbit-$((40+2))\r', true);
-    out.shell = await until(() => text().includes('orbit-42'), 45);
+    // PowerShell alone needs 35 to 45 seconds for its start on GitHub's Windows machines with ARM
+    out.shell = await until(() => text().includes('orbit-42'), 90);
     out.numbers = await until(() => !!now().stats?.apps.length, 10);
     const worlds: Record<string, unknown> = {};
     for (const w of WORLDS) {
