@@ -1,5 +1,5 @@
 // Makes the card: asks GitHub, lets a browser without a window draw, and writes the pictures.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +15,13 @@ function chrome(): string {
   if (!f) throw new Error('No Chrome was found. Set CHROME_PATH.');
   return f;
 }
+/** Whether a program has ended, after waiting for it at most so long */
+const ended = (p: ChildProcess, ms: number) => new Promise<boolean>((ok) => {
+  const over = () => p.exitCode !== null || p.signalCode !== null;
+  if (over() || !ms) return ok(over());
+  const t = setTimeout(() => ok(over()), ms);
+  p.once('exit', () => { clearTimeout(t); ok(true); });
+});
 /** Runs the script in an empty page and gives back what it answers */
 async function draw(script: string, call: string): Promise<any> {
   const dir = mkdtempSync(join(tmpdir(), 'orbitdeck-card-'));
@@ -43,13 +50,15 @@ async function draw(script: string, call: string): Promise<any> {
     await run(script);
     const v = await run(call);
     end.catch(() => {});
-    ws.close();
+    // Asked to go, it ends its helpers as well
+    ws.send(JSON.stringify({ id: ++n, method: 'Browser.close' }));
+    await ended(p, 5000);
     return v;
   } finally {
     clearTimeout(limit);
-    p.kill();
-    await new Promise<void>((ok) => { if (p.exitCode !== null || p.signalCode) return ok(); p.once('exit', () => ok()); setTimeout(ok, 5000); });
-    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    if (!(await ended(p, 0))) p.kill('SIGKILL'), await ended(p, 3000);
+    // A helper may still write there. The picture is what counts, not a folder that the system removes anyway.
+    try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* left to the system */ }
   }
 }
 try {

@@ -117,6 +117,16 @@ function chrome() {
 	if (!f) throw new Error("No Chrome was found. Set CHROME_PATH.");
 	return f;
 }
+/** Whether a program has ended, after waiting for it at most so long */
+var ended = (p, ms) => new Promise((ok) => {
+	const over = () => p.exitCode !== null || p.signalCode !== null;
+	if (over() || !ms) return ok(over());
+	const t = setTimeout(() => ok(over()), ms);
+	p.once("exit", () => {
+		clearTimeout(t);
+		ok(true);
+	});
+});
 /** Runs the script in an empty page and gives back what it answers */
 async function draw(script, call) {
 	const dir = mkdtempSync(join(tmpdir(), "orbitdeck-card-"));
@@ -186,22 +196,23 @@ async function draw(script, call) {
 		await run(script);
 		const v = await run(call);
 		end.catch(() => {});
-		ws.close();
+		ws.send(JSON.stringify({
+			id: ++n,
+			method: "Browser.close"
+		}));
+		await ended(p, 5e3);
 		return v;
 	} finally {
 		clearTimeout(limit);
-		p.kill();
-		await new Promise((ok) => {
-			if (p.exitCode !== null || p.signalCode) return ok();
-			p.once("exit", () => ok());
-			setTimeout(ok, 5e3);
-		});
-		rmSync(dir, {
-			recursive: true,
-			force: true,
-			maxRetries: 5,
-			retryDelay: 200
-		});
+		if (!await ended(p, 0)) p.kill("SIGKILL"), await ended(p, 3e3);
+		try {
+			rmSync(dir, {
+				recursive: true,
+				force: true,
+				maxRetries: 10,
+				retryDelay: 100
+			});
+		} catch {}
 	}
 }
 try {
