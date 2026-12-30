@@ -13,6 +13,7 @@ import { load, save, type Settings } from './settings.ts';
 import { themeOf, THEMES, type Theme } from './themes.ts';
 import { L, setLang } from './i18n.ts';
 import type { Agent, App, Stats } from './types.ts';
+import type { Visitor } from './visit.ts';
 
 const $ = <E extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as E;
 const set: Settings = load();
@@ -40,7 +41,7 @@ const deck = $('#deck');
 deck.innerHTML = `<div class="drag" data-tauri-drag-region></div><aside class="left"></aside><main><div class="strip"></div><div class="tabs"><div class="list" role="tablist"></div><button type="button" class="tool plus"></button><span data-tauri-drag-region></span><button type="button" class="tool ask"></button><button type="button" class="tool world"></button><button type="button" class="tool mode"></button><button type="button" class="tool gear"></button></div><div class="room"></div></main><aside class="right"><div class="port"></div></aside><div class="card" hidden></div><div class="hails" role="status"></div><div class="askbox" hidden></div>`;
 const panels = new Panels($('.left'), (() => { const d = document.createElement('div'); d.className = 'stack'; $('.right').append(d); return d; })(), theme);
 const space = new StarSystem($('#space') as HTMLCanvasElement, theme);
-space.instruments = panels.paint;
+space.instruments = (add, dt) => { if (!away) panels.paint(add, dt); };
 panels.colour = (id) => space.colour(id);
 panels.onhover = (id) => { space.hover = id; };
 panels.onapp = (id) => { if (!space.choose(id)) card(null); };
@@ -71,6 +72,9 @@ function words() {
   }
   space.text = { waiting: L('needs you', '在等你') };
 }
+/** On the web page somebody looks at a GitHub account instead of this computer */
+let away = false;
+let visitor: Visitor | null = null;
 /** Where the star stands follows from the room that the terminal leaves */
 function place(now = false) {
   const w = innerWidth, h = innerHeight;
@@ -78,10 +82,23 @@ function place(now = false) {
   panels.moved();
   const l = $('.left').offsetWidth, r = $('.right').offsetWidth;
   space.edge = [l, w - r];
-  if (set.mode === 'bridge') {
+  space.tilt = 0.34;
+  if (set.mode === 'bridge' && !away) {
     const top = $('main').offsetTop;
+    if (visitor && w < h * 0.8) {
+      // On a phone one looks from above: the picture is as wide as the screen
+      space.tilt = 0.62;
+      space.least = 0.2;
+      return space.place({ cx: w / 2, cy: 130 + (top - 184) / 2, scale: Math.min(w / 1010, (top - 190) / 700) }, now), space.refill();
+    }
+    space.least = 0.4;
     const room = w - l - r;
-    space.place({ cx: l + room / 2, cy: (top - 40) * 0.53, scale: Math.max(0.3, Math.min(1.5, (top - 40) / 520, (room + Math.min(l, r) * 1.3) / 1240)) }, now);
+    space.place({ cx: l + room / 2, cy: (top - 40) * 0.53 + (visitor ? 22 : 0), scale: Math.max(0.3, Math.min(1.5, (top - (visitor ? 88 : 40)) / 520, (room + Math.min(l, r) * 1.3) / 1240)) }, now);
+  } else if (away) {
+    const f = visitor!.frame(w, h);
+    space.edge = [0, w];
+    space.tilt = f.tilt;
+    space.place(f, now);
   } else {
     const p = $('.port').getBoundingClientRect();
     space.place(r ? { cx: p.left + p.width / 2, cy: p.top + p.height / 2, scale: 0.21 } : { cx: w / 2, cy: h / 2, scale: 1 }, now);
@@ -110,6 +127,7 @@ function look() {
   if (!set.agents) crew = [], space.crew([]);
   pace();
   words();
+  visitor?.words();
 }
 function keep() { save(set); }
 
@@ -177,7 +195,7 @@ let shown: Stats | null = null;
 function show(s: Stats, fresh: boolean) {
   shown = s;
   panels.feed(s, fresh);
-  if (space.lit) space.feed(s);
+  if (space.lit && !away) space.feed(s);
 }
 box.onmoment = (s) => {
   document.documentElement.toggleAttribute('data-past', !!s);
@@ -275,8 +293,8 @@ addEventListener('resize', () => place());
   matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { place(true); box.look(theme, set.quiet); requestAnimationFrame(() => tabs.redraw()); sharpness(); }, { once: true });
 })();
 new ResizeObserver(() => place()).observe($('main'));
-addEventListener('pointermove', (e) => { const free = !(e.target as HTMLElement).closest?.('main, aside, dialog, .card, .askbox, .hails'); space.point(e.clientX, free ? e.clientY : null); document.body.style.cursor = free && space.hover ? 'pointer' : ''; });
-deck.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('main, aside, .card, .askbox, .hails')) { if (!space.pick(e.clientX, e.clientY)) card(null); tabs.focus(); } });
+addEventListener('pointermove', (e) => { const free = !(e.target as HTMLElement).closest?.('main, aside, dialog, .card, .askbox, .hails, .visit'); space.point(e.clientX, free ? e.clientY : null); document.body.style.cursor = free && space.hover ? 'pointer' : ''; });
+deck.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('main, aside, .card, .askbox, .hails, .visit')) { if (!space.pick(e.clientX, e.clientY)) card(null); tabs.focus(); } });
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || document.querySelector('dialog')) return;
   // Escape belongs to the shell, unless something else is open
@@ -298,7 +316,7 @@ src.on('agents', (l) => {
   if (set.chime && [...w].some((x) => !waiting.has(x)) && l.some((a) => waiting !== null && a.last > Date.now() - 15_000)) chime();
   waiting = w;
   panels.staff(l);
-  if (space.lit && box.at === null) space.crew(l.filter(flies));
+  if (space.lit && box.at === null && !away) space.crew(l.filter(flies));
 });
 function chime() {
   const a = new AudioContext(), t = a.currentTime;
@@ -327,6 +345,29 @@ const loop = (t: number) => {
   else requestAnimationFrame(loop);
 };
 
+if (src.kind === 'demo' && !q.has('at')) {
+  const { Visitor } = await import('./visit.ts');
+  visitor = new Visitor(space, $('.card'), {
+    go(on) {
+      away = on;
+      document.documentElement.toggleAttribute('data-away', on);
+      box.back();
+      ask.close();
+      card(null);
+      place(true);
+      if (on) return;
+      space.onpick = card;
+      space.onship = (a) => void visit(a);
+      space.onstar = () => void ask.show();
+      if (stats && space.lit) space.feed(stats), space.crew(crew.filter(flies));
+      requestAnimationFrame(() => tabs.fit());
+    },
+    world: () => DO.world(),
+    theme: () => { set.theme = THEMES[(THEMES.findIndex((t) => t.id === theme.id) + 1) % THEMES.length].id; keep(); look(); },
+    colours: () => theme,
+  });
+  document.body.append(visitor.box);
+}
 look();
 document.documentElement.dataset.mode = set.mode;
 words();
@@ -334,12 +375,14 @@ place(true);
 await Promise.all(["13px 'JetBrains Mono'", "13px 'B612'", "700 13px 'B612'"].map((f) => document.fonts.load(f))).catch(() => {});
 space.rewrite();
 void tabs.add();
+visitor?.begin(q.get('github'));
 requestAnimationFrame(loop);
 // The star is lit while the shell is ready already: nobody has to wait for the show
 setTimeout(() => {
   space.ignite();
   document.documentElement.dataset.on = '';
   panels.on = true;
+  if (away) return;
   if (stats) space.feed(stats);
   if (crew.length) space.crew(crew.filter(flies));
 }, 120);

@@ -87,6 +87,10 @@ export class StarSystem {
   world: World = 'stars';
   /** Names stay between the instruments */
   edge: [number, number] = [0, 1e5];
+  /** How far one looks down on the orbits: 1 is from above */
+  tilt = 0.34;
+  /** Below this size there are no names */
+  least = 0.4;
   hover: string | null = null;
   instruments: (add: Paint, dt: number) => void = () => {};
   onpick: (p: { app: App; x: number; y: number } | null) => void = () => {};
@@ -262,7 +266,7 @@ export class StarSystem {
     this.hidden = on;
     this.slow = { t: 0, n: 0, bad: 0 };
   }
-  private orbit(d: number, a: number, tilt = 0.34, turn = -0.2): [number, number, number] {
+  private orbit(d: number, a: number, tilt = this.tilt, turn = -0.2): [number, number, number] {
     const x = Math.cos(a) * d, y = Math.sin(a) * d * tilt, c = Math.cos(turn), s = Math.sin(turn);
     return [this.at.cx + (x * c - y * s) * this.at.scale, this.at.cy + (x * s + y * c) * this.at.scale, Math.sin(a)];
   }
@@ -272,6 +276,26 @@ export class StarSystem {
     this.draw(0.016);
     const b = await new Promise<Blob | null>((r) => this.canvas.toBlob(r, 'image/png'));
     return new Uint8Array((await b?.arrayBuffer()) ?? []);
+  }
+  /** A picture of its own size, for keeping. What is on the screen stays as it was. */
+  still(w: number, h: number, f: Frame, edge: [number, number], tilt = this.tilt): HTMLCanvasElement {
+    const out = document.createElement('canvas'), old = { w: this.w, h: this.h, at: { ...this.at }, to: this.to, edge: this.edge, tilt: this.tilt, pointer: this.pointer, hover: this.hover, show: this.instruments };
+    this.pointer = this.hover = null;
+    this.instruments = () => {};
+    this.edge = edge;
+    this.tilt = tilt;
+    this.place(f, true);
+    this.resize(w, h);
+    // The names find their places within a second
+    for (let i = 0; i < 24; i++) this.draw(0.04);
+    out.width = this.canvas.width;
+    out.height = this.canvas.height;
+    out.getContext('2d')!.drawImage(this.canvas, 0, 0);
+    Object.assign(this, { edge: old.edge, tilt: old.tilt, pointer: old.pointer, hover: old.hover, instruments: old.show, to: old.to });
+    this.at = old.at;
+    this.resize(old.w, old.h);
+    this.refill();
+    return out;
   }
   /** Draws the next picture */
   tick(ms: number, fps: number) {
@@ -360,7 +384,7 @@ export class StarSystem {
         const i = this.ships.filter((q) => q.a.parent === s.a.parent).indexOf(s), o = (34 + 19 * Math.floor(i / 2)) * (0.45 + 0.55 * k), side = i % 2 ? 1 : -1, c = Math.cos(boss.dir), n = Math.sin(boss.dir);
         x = boss.x - c * o - n * o * 0.62 * side;
         y = boss.y - n * o + c * o * (city || this.world === 'abyss' ? 0.4 : 0.62) * side + Math.sin(t * 1.3 + i * 2) * 1.6;
-      } else if (this.world === 'stars') [x, y] = this.orbit(StarSystem.dist(SLOTS - 1) * s.dist, s.angle, 0.36, -0.34 + (s.dist - 0.6) * 1.1);
+      } else if (this.world === 'stars') [x, y] = this.orbit(StarSystem.dist(SLOTS - 1) * s.dist, s.angle, this.tilt + 0.02, -0.34 + (s.dist - 0.6) * 1.1);
       else [x, y] = this.orbit(430 * (0.45 + 0.55 * s.dist), s.angle, city ? 0.08 : 0.4, city ? 0.03 : -0.1);
       if (city && !boss) y -= 168 * k;
       if (s.x && Math.hypot(x - s.x, y - s.y) > 0.02) {
@@ -495,7 +519,7 @@ export class StarSystem {
     this.attr(this.ring, [2]);
     for (const p of this.planets) {
       const show = p.gone ? 1 - ease((t - p.gone) / 0.9) : ease((t - p.born + 0.35) / 1.2);
-      this.use('orbit', { at: [this.at.cx, this.at.cy], o: [StarSystem.dist(p.slot) * k, 0.34, p.angle, this.d], turn: TURN, show, on: this.hover === p.app.id || this.marks.has(p.app.id) ? 1 : 0, thick: this.hover === p.app.id ? 1.3 : 0.75 + 0.25 * Math.min(1, k), c: line });
+      this.use('orbit', { at: [this.at.cx, this.at.cy], o: [StarSystem.dist(p.slot) * k, this.tilt, p.angle, this.d], turn: TURN, show, on: this.hover === p.app.id || this.marks.has(p.app.id) ? 1 : 0, thick: this.hover === p.app.id ? 1.3 : 0.75 + 0.25 * Math.min(1, k), c: line });
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 386);
     }
     const B = StarSystem.dist(SLOTS) + 24;
@@ -621,7 +645,7 @@ export class StarSystem {
   }
   /** Names stand beside their bodies: at the right, or else at the left. Where there is no room, the smaller one is silent. */
   private tell(over: Planet | undefined, dt: number) {
-    const k = this.at.scale, R = 50 * k, small = k < 0.4, [from, to] = this.edge, t = this.time, T = this.theme;
+    const k = this.at.scale, R = 50 * k, small = k < this.least, [from, to] = this.edge, t = this.time, T = this.theme;
     const taken: number[][] = this.world === 'stars' ? [[this.at.cx - R, this.at.cy - R, 2 * R, 2 * R]] : this.world === 'city' ? this.planets.map((p) => [p.x - p.w / 2, p.y - p.h - 6, p.w, p.h]) : [];
     const free = (x: number, y: number, w: number, h: number) => x >= from && x + w <= to && !taken.some((b) => x < b[0] + b[2] && b[0] < x + w && y < b[1] + b[3] && b[1] < y + h);
     const fade = 1 - Math.exp(-dt * 9), b = this.words;
@@ -650,7 +674,7 @@ export class StarSystem {
       put(l, s.x, this.world === 'stars' ? 19 : 31, s.y - 26, s.gone || small ? 0 : 1, false, ask ? this.col.warn : this.col.cool);
     }
     for (const p of [...this.planets].sort((a, c) => Number(c === over) - Number(a === over) || Number(this.marks.has(c.app.id)) - Number(this.marks.has(a.app.id)) || c.size + c.heat * 20 - a.size - a.heat * 20)) {
-      const m = this.marks.get(p.app.id), cpu = m?.note ? m.note : p === over || p.heat > 0.12 ? `${p.app.cpu < 10 ? p.app.cpu.toFixed(1) : Math.round(p.app.cpu)}%` : '';
+      const m = this.marks.get(p.app.id), cpu = m?.note ? m.note : p.app.tag !== undefined ? p.app.tag : p === over || p.heat > 0.12 ? `${p.app.cpu < 10 ? p.app.cpu.toFixed(1) : Math.round(p.app.cpu)}%` : '';
       const l = this.names.write(`p ${p.app.id}`, veil(p.app.name), cpu, { name: m ? T.warn : T.ink, value: m ? T.warn : T.hot, bg: T.bg }, false, t);
       const on = p.gone || p.r <= 2 || (small && p !== over) ? 0 : p === over || m ? 1 : 0.76 + 0.2 * p.front, must = p === over || !!m;
       if (this.world === 'city') put(l, p.x, -p.w / 2 - 2, p.y - p.h - 26, on, must, null);

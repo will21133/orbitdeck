@@ -1,5 +1,5 @@
 export interface Host { name: string; user: string; os: string; cpu: string; cores: number }
-export interface App { id: string; name: string; cpu: number; mem: number; procs: number; age: number; system: boolean }
+export interface App { id: string; name: string; cpu: number; mem: number; procs: number; age: number; system: boolean; /** Stands beside the name instead of the load */ tag?: string }
 export interface Stats { cpu: number; cores: number[]; memUsed: number; memTotal: number; swapUsed: number; swapTotal: number; down: number; up: number; read: number; write: number; disks: { name: string; used: number; total: number }[]; battery: { charge: number; charging: boolean } | null; temp: number | null; uptime: number; procs: number; apps: App[] }
 export interface Step { tool: string; target: string; at: number }
 export interface Agent { id: string; kind: string; project: string; dir: string; model: string; state: 'working' | 'waiting' | 'idle' | 'present'; parent: string | null; steps: Step[]; count: number; tokens: number; last: number }
