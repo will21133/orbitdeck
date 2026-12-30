@@ -1,8 +1,8 @@
 node_modules/
-dist/
+/dist/
 src-tauri/target/
 src-tauri/gen/
 .DS_Store
 *.log
 release/
-dist-web/
+/dist-web/
