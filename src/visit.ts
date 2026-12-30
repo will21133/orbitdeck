@@ -38,7 +38,7 @@ export class Visitor {
   }
   /** Everything fits: beside each other on a wide screen, seen from above on a phone */
   frame(w: number, h: number) {
-    const tall = w < h * 0.8, top = tall ? 210 : 70, foot = tall ? 120 : 66, room = Math.max(120, h - top - foot);
+    const tall = w < h * 0.8, top = tall ? 210 : 70, foot = tall ? 120 : w <= 1120 ? 100 : 66, room = Math.max(120, h - top - foot);
     this.space.least = tall ? 0.2 : 0.4;
     return { cx: w / 2, cy: top + room / 2, scale: tall ? Math.min(w / 1010, room / 960) : Math.min(1.7, w / 1180, room / 560), tilt: tall ? 0.86 : 0.4 };
   }

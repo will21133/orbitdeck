@@ -206,7 +206,13 @@ dialog.profile { width: min(600px, calc(100vw - 32px)); }
 .profile li p { color: var(--dim); margin: 3px 0 10px; line-height: 1.6; }
 .profile code { display: block; font: 11.5px/1.6 'JetBrains Mono', monospace; padding: 9px 11px; margin-bottom: 10px; overflow-wrap: anywhere; background: color-mix(in srgb, var(--line) 7%, transparent); border-radius: 3px; user-select: text; -webkit-user-select: text; }
 .profile .act { display: inline-block; width: auto; margin: 0 8px 0 0; padding: 7px 15px; }
-@media (max-width: 1120px) { .visit form span { display: none; } }
+@media (max-width: 1120px) {
+  .visit form span { display: none; }
+  /* The explanation has a line of its own, the buttons as many as they need */
+  .visit footer { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .visit footer .key { flex: none; max-width: 100%; }
+  .visit footer div { flex-wrap: wrap; }
+}
 @media (max-width: 640px) {
   .visit header { height: 92px; flex-wrap: wrap; gap: 0 12px; padding: 0 14px; align-content: space-evenly; }
   .visit form { order: 3; width: 100%; margin: 0; }
