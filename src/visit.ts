@@ -3,7 +3,9 @@ import type { Agent, App } from './types.ts';
 import type { StarSystem } from './system.ts';
 import type { Theme } from './themes.ts';
 import { ago, clean, fleet, Lost, read, short, type Account, type Fleet } from './github.ts';
-import { L } from './i18n.ts';
+import { sign } from './poster.ts';
+import { create, line, workflow, type Look } from './card.ts';
+import { getLang, L } from './i18n.ts';
 
 const HOME = 'https://github.com/will21133/orbitdeck';
 interface Deck { go(on: boolean): void; world(): void; theme(): void; colours(): Theme }
@@ -29,7 +31,10 @@ export class Visitor {
     addEventListener('popstate', () => void this.fly(new URLSearchParams(location.search).get('github'), false));
   }
   begin(name: string | null) {
-    if (name) void this.fly(name, false);
+    if (!name) return;
+    // From the first moment an empty sky: nobody should take the invented computer for this account
+    this.deck.go(true);
+    void this.fly(name, false);
   }
   /** Everything fits: beside each other on a wide screen, seen from above on a phone */
   frame(w: number, h: number) {
@@ -64,6 +69,7 @@ export class Visitor {
     b.append(top);
     if (this.note) { const p = el('p', 'trouble', this.note); p.setAttribute('role', 'alert'); b.append(p); }
     if (this.who && this.seen) this.about(b, this.who, this.seen);
+    else if (this.busy) b.append(el('p', 'what wait', L('Lighting the star…', '正在点亮恒星…')));
     else b.append(el('p', 'what', L('An invented computer. The app shows your real one, with your real terminal.', '这是一台虚构的电脑。装上软件后，显示的是你自己的电脑和真实终端。')));
     if (focus) i.focus();
   }
@@ -81,6 +87,8 @@ export class Visitor {
     const row = el('div');
     const act = (cls: string, text: string, f: (b: HTMLButtonElement) => void) => { const x = el('button', cls, text); x.type = 'button'; x.onclick = () => f(x); row.append(x); };
     act('main', L('Save picture', '存成图片'), (x) => void this.picture(x));
+    // The profile of an organisation works in another way
+    if (user.type === 'User') act('', L('Put it on my profile', '放进我的 GitHub 主页'), () => void this.profile(user.login));
     act('', L('Copy link', '复制链接'), (x) => { void navigator.clipboard.writeText(this.address(user.login)).then(() => this.say(x, L('Copied', '已复制')), () => this.say(x, L('Failed', '复制失败'))); });
     act('', L('Next world', '换个世界'), () => { this.deck.world(); });
     act('', L('Colours', '换配色'), () => { this.deck.theme(); });
@@ -112,7 +120,7 @@ export class Visitor {
       return this.words();
     }
     const name = clean(raw);
-    if (!name) { this.note = L('That is no GitHub name. Letters, digits and hyphens only.', '这不是 GitHub 用户名，只能有字母、数字和短横线。'); return this.words(); }
+    if (!name) { this.note = L('That is no GitHub name. Letters, digits and hyphens only.', '这不是 GitHub 用户名，只能有字母、数字和短横线。'); if (!this.who) this.deck.go(false); return this.words(); }
     this.busy = true;
     this.words();
     try {
@@ -135,6 +143,7 @@ export class Visitor {
       if (me !== this.run) return;
       this.busy = false;
       this.note = e instanceof Lost ? e.message : L('Something went wrong.', '出错了。');
+      if (!this.who) this.deck.go(false);
     }
     this.words();
   }
@@ -164,31 +173,48 @@ export class Visitor {
     const w = 224, left = x + 26 + w > innerWidth ? x - w - 26 : x + 26;
     c.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(8, left))}px, ${Math.max(60, Math.min(innerHeight - c.offsetHeight - 12, y - 40))}px)`;
   }
+  /** Two steps, both on GitHub itself and done by the person */
+  private async profile(login: string) {
+    document.querySelector('dialog')?.remove();
+    const d = el('dialog', 'profile'), look: Look = { user: login, world: this.space.world, theme: this.deck.colours().id, lang: getLang() };
+    const link = (cls: string, text: string, url: string) => { const a = el('a', cls, text); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+    const steps = el('ol'), step = (title: string, text: string, ...more: HTMLElement[]) => { const li = el('li'); li.append(el('b', '', title), el('p', '', text), ...more); steps.append(li); };
+    const copier = (name: string, text: string, shown?: HTMLElement) => {
+      const b = el('button', 'act', name);
+      b.type = 'button';
+      b.onclick = () => void navigator.clipboard.writeText(text).then(() => this.say(b, L('Copied', '已复制')), () => { if (shown) getSelection()!.selectAllChildren(shown); this.say(b, shown ? L('Press Ctrl+C or ⌘C', '请按 Ctrl+C 或 ⌘C') : L('Failed', '复制失败')); });
+      return b;
+    };
+    const paint = (branch: string | null) => {
+      steps.replaceChildren();
+      if (branch === null) step(L('Make the project of your profile', '新建主页项目'), L(`GitHub shows the README of a public project called “${login}” on your profile. You have none yet. Tick “Add README” there, then come back.`, `GitHub 会把名为“${login}”的公开项目的说明文件显示在你的主页上，你还没有这个项目。新建时请勾选“Add README”，建好后再回到这里。`), link('act', L('Make it on GitHub', '去 GitHub 新建'), `https://github.com/new?name=${login}&visibility=public`));
+      step(L('Add the daily update', '添加每日更新'), L('Opens GitHub with a file filled in. Choose “Commit changes” there. It draws your star system once now and then every day, on a branch of its own. Should the file be empty, copy its content from here.', '会打开 GitHub，文件内容已经填好，点“Commit changes”就行。它会马上画一次，以后每天更新，图片放在单独的分支里。如果打开后内容是空的，就从这里复制过去。'), link('act', L('Open on GitHub', '在 GitHub 上打开'), create(look, branch ?? 'main')), copier(L('Copy the content', '复制文件内容'), workflow(look)));
+      const code = el('code', '', line(look)), copy = copier(L('Copy the line', '复制这一行'), line(look), code), row = el('div');
+      row.append(copy, link('act', L('Open the README', '打开 README'), `https://github.com/${login}/${login}/edit/${encodeURIComponent(branch ?? 'main')}/README.md`));
+      step(L('Put the picture into your README', '把图片放进 README'), L('Paste this line where you want the picture. It appears about a minute after the first update.', '把这一行粘贴到想放图的位置。第一次更新完成后约一分钟就能看到。'), code, row);
+    };
+    const close = el('button', 'done', L('Done', '完成')), foot = el('footer');
+    close.type = 'button';
+    close.onclick = () => d.close();
+    foot.append(close);
+    d.append(el('h2', '', L('Your star system on your GitHub profile', '把星系放进你的 GitHub 主页')), el('p', 'say', L('For the account that is yours. It takes the world and the colours you see now.', '需要登录这个账号来操作。会使用你现在看到的世界和配色。')), steps, foot);
+    paint('main');
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d);
+    d.showModal();
+    // Is there such a project, and what is its main branch called?
+    const r = await fetch(`https://api.github.com/repos/${login}/${login}`, { credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => null);
+    if (!d.isConnected || !r) return;
+    if (r.status === 404) paint(null);
+    else if (r.ok) paint(String((await r.json()).default_branch || 'main'));
+  }
   /** 1200 × 630, as previews of links are shown everywhere */
   private async picture(b: HTMLButtonElement) {
     if (!this.who || !this.seen) return;
-    const W = 1200, H = 630, T = this.deck.colours(), { user, more } = this.who, n = more ? user.public_repos : this.seen.repos.size;
+    const W = 1200, H = 630, T = this.deck.colours(), { user } = this.who;
     const s = this.space.still(W, H, { cx: 640, cy: 322, scale: 1.04 }, [0, W], 0.42);
-    const k = s.width / W, g = s.getContext('2d')!, font = "'B612','PingFang SC','Microsoft YaHei',system-ui,sans-serif";
-    g.setTransform(k, 0, 0, k, 0, 0);
-    const shade = g.createLinearGradient(0, H, 0, H - 170);
-    shade.addColorStop(0, `${T.bg}f2`);
-    shade.addColorStop(1, `${T.bg}00`);
-    g.fillStyle = shade;
-    g.fillRect(0, H - 170, W, 170);
-    g.textBaseline = 'alphabetic';
-    g.fillStyle = T.ink;
-    let size = 44;
-    const name = user.name || user.login;
-    do g.font = `700 ${size}px ${font}`; while (g.measureText(name).width > 760 && --size > 20);
-    g.fillText(name, 44, H - 66);
-    g.fillStyle = T.dim;
-    g.font = `400 20px ${font}`;
-    g.fillText([`github.com/${user.login}`, L(`${n} ${n === 1 ? 'project' : 'projects'}`, `${n} 个项目`), `★ ${short(this.seen.stars)}${more ? '+' : ''}`].join('   ·   '), 44, H - 32);
-    g.textAlign = 'right';
-    g.fillStyle = T.hot;
-    g.font = `700 20px ${font}`;
-    g.fillText('Orbitdeck', W - 44, H - 32);
+    sign(s, W, H, T, this.who, this.seen);
     const blob = await new Promise<Blob | null>((r) => s.toBlob(r, 'image/png'));
     if (!blob) return this.say(b, L('Failed', '失败'));
     const a = el('a');

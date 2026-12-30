@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "web": "vite build --mode web",
+    "card": "vite build -c card/vite.config.ts --mode page && vite build -c card/vite.config.ts --mode main",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/**/*.test.ts\"",
     "app": "tauri dev",

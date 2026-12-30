@@ -38,6 +38,45 @@
 
 **终端能正经干活。** 标签页、真彩色、链接、中文和表情、一万行历史。按 <kbd>⌘E</kbd> 可以让终端占据大部分窗口。
 
+## 把星系放进你的 GitHub 主页
+
+[![一个 GitHub 账号变成会动的星系](docs/images/card.webp)](https://will21133.github.io/orbitdeck/play/?github=will21133&lang=zh)
+
+一张会动的图，放在主页的 README 里，每天自动更新。行星是你的项目，最大的那颗星最多，发光的最近更新过，飞船是最近的动态。点一下就能打开实时的星系。
+
+打开[试玩页](https://will21133.github.io/orbitdeck/play/?lang=zh)，输入你的 GitHub 用户名，选好世界和配色，点 **放进我的 GitHub 主页**，跟着做两步就行。想自己动手的话：
+
+1. 在和你账号同名的仓库里新建 `.github/workflows/orbitdeck.yml`：
+
+```yaml
+name: Orbitdeck card
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/orbitdeck.yml']
+permissions:
+  contents: write
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: will21133/orbitdeck/card@card-v1
+        with:
+          world: stars        # stars 星系，abyss 深海，city 夜城
+          theme: perihelion   # perihelion、glacier、phosphor、redshift
+          lang: zh            # en、zh
+```
+
+2. 在 README 里加上这一行，把 `NAME` 换成你的用户名：
+
+```markdown
+[![我的项目组成的星系](https://raw.githubusercontent.com/NAME/NAME/orbitdeck-card/orbitdeck.webp)](https://will21133.github.io/orbitdeck/play/?github=NAME)
+```
+
+它用你自己的账号在 GitHub 的机器上运行，只读公开信息，只写 `orbitdeck-card` 这一个分支。那个分支永远只有一次提交、两张图，不会让仓库越来越大。旁边的 `orbitdeck.png` 是不会动的版本。不想要了，删掉这个文件和分支就行。
+
 ## 和 eDEX-UI 对比
 
 | | eDEX-UI | Orbitdeck |

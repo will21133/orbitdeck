@@ -1,0 +1,49 @@
+name: Orbitdeck card
+description: Your GitHub projects as a moving star system, for the README of your profile. Made anew every day.
+author: will21133
+branding: { icon: sun, color: orange }
+inputs:
+  user:
+    description: The GitHub name whose projects are shown
+    default: ${{ github.repository_owner }}
+  world:
+    description: stars, abyss or city
+    default: stars
+  theme:
+    description: perihelion, glacier, phosphor or redshift
+    default: perihelion
+  lang:
+    description: en or zh
+    default: en
+  branch:
+    description: The branch that holds the pictures and nothing else. It is replaced every time.
+    default: orbitdeck-card
+  token:
+    description: Reads public data from GitHub and writes that branch
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: '22'
+        package-manager-cache: false
+    - name: Draw
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/dist/main.mjs"
+      env:
+        CARD_USER: ${{ inputs.user }}
+        CARD_WORLD: ${{ inputs.world }}
+        CARD_THEME: ${{ inputs.theme }}
+        CARD_LANG: ${{ inputs.lang }}
+        CARD_TOKEN: ${{ inputs.token }}
+        CARD_OUT: ${{ runner.temp }}/orbitdeck-card
+    - name: Keep
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/keep.sh"
+      env:
+        CARD_OUT: ${{ runner.temp }}/orbitdeck-card
+        CARD_BRANCH: ${{ inputs.branch }}
+        CARD_MAIN: ${{ github.event.repository.default_branch }}
+        CARD_TOKEN: ${{ inputs.token }}
+        CARD_REMOTE: ${{ github.server_url }}/${{ github.repository }}.git

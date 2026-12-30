@@ -38,6 +38,45 @@ If you miss [eDEX-UI](https://github.com/GitSquared/edex-ui), which was archived
 
 **A terminal you can work in.** Tabs, true colour, links, Chinese and emoji, 10,000 lines of history. <kbd>⌘E</kbd> gives the terminal most of the window.
 
+## Your star system on your GitHub profile
+
+[![A GitHub account as a star system that moves](docs/images/card.webp)](https://will21133.github.io/orbitdeck/play/?github=will21133)
+
+A moving picture for the README of your profile, made anew every day. Planets are your projects, the largest has the most stars, those that glow were worked on lately, ships are the latest activity. A click opens it live.
+
+Open [the page](https://will21133.github.io/orbitdeck/play/), type your GitHub name, choose a world and colours, and press **Put it on my profile**. It leads you through two steps. By hand:
+
+1. In the repository named like your account, add `.github/workflows/orbitdeck.yml`:
+
+```yaml
+name: Orbitdeck card
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/orbitdeck.yml']
+permissions:
+  contents: write
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: will21133/orbitdeck/card@card-v1
+        with:
+          world: stars        # stars, abyss, city
+          theme: perihelion   # perihelion, glacier, phosphor, redshift
+          lang: en            # en, zh
+```
+
+2. In your README, with your name in place of `NAME`:
+
+```markdown
+[![My projects as a star system](https://raw.githubusercontent.com/NAME/NAME/orbitdeck-card/orbitdeck.webp)](https://will21133.github.io/orbitdeck/play/?github=NAME)
+```
+
+It runs on GitHub's machines with your own account, reads public data only, and writes nothing but the branch `orbitdeck-card`. That branch always holds one commit with two pictures, so your repository does not grow. `orbitdeck.png` beside it does not move. To stop, delete the file and the branch.
+
 ## Compared with eDEX-UI
 
 | | eDEX-UI | Orbitdeck |

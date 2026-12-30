@@ -28,6 +28,20 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # The card for profiles, drawn on the machine on which it is drawn for others
+      - name: Card
+        if: runner.os == 'Linux'
+        run: node card/dist/main.mjs && test "$(stat -c %s card-out/orbitdeck.webp)" -gt 300000 && test "$(stat -c %s card-out/orbitdeck.webp)" -lt 4000000
+        env:
+          CARD_USER: ${{ github.repository_owner }}
+          CARD_LANG: zh
+          CARD_TOKEN: ${{ github.token }}
+          CARD_OUT: card-out
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: card
+          path: card-out
       - run: npm run build
       - name: System libraries
         if: runner.os == 'Linux'

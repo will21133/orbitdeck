@@ -20,10 +20,12 @@ export function ago(at: string, now = Date.now()): string {
   const n = (x: number, en: string, zh: string) => L(`${Math.floor(x)} ${en}${Math.floor(x) === 1 ? '' : 's'} ago`, `${Math.floor(x)} ${zh}前`);
   return m < 1 ? L('just now', '刚刚') : h < 1 ? n(m, 'minute', '分钟') : d < 1 ? n(h, 'hour', '小时') : d < 60 ? n(d, 'day', '天') : d < 730 ? n(d / 30.4, 'month', '个月') : n(d / 365.25, 'year', '年');
 }
+/** For a picture that is made once a day: nothing in it is wrong by tomorrow */
+export const lately = (at: string, now = Date.now()) => (now - Date.parse(at) < 1.5 * 86_400_000 ? L('lately', '最近') : ago(at, now));
 export const short = (n: number) => (n < 1000 ? String(n) : n < 1e6 ? `${(n / 1000).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, '')}k` : `${(n / 1e6).toFixed(1)}M`);
 
 /** Planets: size is the stars, glow is how lately something was pushed, moons are forks. Ships: what happened last. */
-export function fleet({ user, repos, events }: Account, now = Date.now()): Fleet {
+export function fleet({ user, repos, events }: Account, now = Date.now(), when = ago): Fleet {
   const own = repos.filter((r) => !r.fork), all = own.length ? own : repos;
   const top = Math.max(1, ...all.map((r) => r.stargazers_count)), stars = all.reduce((n, r) => n + r.stargazers_count, 0);
   const heat = (r: Repo) => 30 * Math.exp(-Math.max(0, now - Date.parse(r.pushed_at)) / DAY / 9);
@@ -47,7 +49,7 @@ export function fleet({ user, repos, events }: Account, now = Date.now()): Fleet
     const at = Date.parse(e.created_at), what = SAY[e.type];
     if (!what || now - at > 30 * DAY || crew.length >= 5 || crew.some((a) => a.dir === e.repo.name)) continue;
     const mine = e.repo.name.toLowerCase().startsWith(`${user.login.toLowerCase()}/`);
-    crew.push({ id: e.repo.name, kind: 'github', project: mine ? e.repo.name.split('/')[1] : e.repo.name, dir: e.repo.name, model: '', state: now - at < 3 * DAY ? 'working' : 'present', parent: null, steps: [{ tool: L(...what), target: ago(e.created_at, now), at }], count: 1, tokens: 0, last: at });
+    crew.push({ id: e.repo.name, kind: 'github', project: mine ? e.repo.name.split('/')[1] : e.repo.name, dir: e.repo.name, model: '', state: now - at < 3 * DAY ? 'working' : 'present', parent: null, steps: [{ tool: L(...what), target: when(e.created_at, now), at }], count: 1, tokens: 0, last: at });
   }
   const shown = apps.reduce((n, a) => n + a.procs, 0);
   const stats: Stats = { cpu: Math.min(95, 14 + 60 * (1 - Math.exp(-busy / 4))), cores: [], memUsed: 0, memTotal: TOTAL, swapUsed: 0, swapTotal: 0, down: stars ? 500 * (1 + stars) ** 0.45 : 0, up: 0, read: 0, write: 0, disks: [], battery: null, temp: null, uptime: 0, procs: shown + Math.min(240, 30 + Math.round(Math.sqrt(user.followers) * 6)), apps };
