@@ -24,10 +24,10 @@ export function ago(at: string, now = Date.now()): string {
 export const lately = (at: string, now = Date.now()) => (now - Date.parse(at) < 1.5 * 86_400_000 ? L('lately', '最近') : ago(at, now));
 export const short = (n: number) => (n < 1000 ? String(n) : n < 1e6 ? `${(n / 1000).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, '')}k` : `${(n / 1e6).toFixed(1)}M`);
 
-/** Planets: size is the stars, glow is how lately something was pushed, moons are forks. Ships: what happened last. */
-export function fleet({ user, repos, events }: Account, now = Date.now(), when = ago): Fleet {
+/** Planets: size is the stars, glow is how lately something was pushed, moons are forks. Ships: what happened last. `summit`: the stars of the largest planet, when it stands in another system */
+export function fleet({ user, repos, events }: Account, now = Date.now(), when = ago, summit = 1): Fleet {
   const own = repos.filter((r) => !r.fork), all = own.length ? own : repos;
-  const top = Math.max(1, ...all.map((r) => r.stargazers_count)), stars = all.reduce((n, r) => n + r.stargazers_count, 0);
+  const top = Math.max(summit, ...all.map((r) => r.stargazers_count)), stars = all.reduce((n, r) => n + r.stargazers_count, 0);
   const heat = (r: Repo) => 30 * Math.exp(-Math.max(0, now - Date.parse(r.pushed_at)) / DAY / 9);
   const TOTAL = 1e9;
   // Room for eleven: the best known, and what is worked on just now

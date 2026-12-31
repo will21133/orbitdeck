@@ -6,7 +6,7 @@ A real terminal and system monitor for macOS, Windows and Linux. Your processor 
 
 ![Orbitdeck starts: the star is lit, programs become planets, then a deep sea and a night city](docs/images/orbitdeck.webp)
 
-**[Try it in the browser](https://will21133.github.io/orbitdeck/play/)**, nothing to install. The page shows an invented computer. Or type a GitHub name there and see that account as a star system: projects are planets, the latest activity is ships. Your browser asks GitHub directly, for public data only.
+**[Try it in the browser](https://will21133.github.io/orbitdeck/play/)**, nothing to install. The page shows an invented computer. Or type a GitHub name there and see that account as a star system: projects are planets, the latest activity is ships. **Compare with…** puts a second account beside it, on the same scale, and saves both as one picture. Your browser asks GitHub directly, for public data only.
 
 In the app, everything in the picture is real data from your own computer. The star burns brighter when the processor works harder. A planet grows with the memory its program holds, glows when it is busy, and has moons if the program has many helpers. Light that falls inwards is what you download.
 

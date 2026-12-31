@@ -185,6 +185,16 @@ html[data-kind='app']:not([data-mac]) aside { padding-top: 22px; }
 .who-is { position: absolute; top: 66px; left: 26px; max-width: min(420px, calc(100vw - 52px)); opacity: 1 !important; pointer-events: none; text-shadow: 0 0 8px var(--bg), 0 0 3px var(--bg); }
 .who-is h1 { font-size: 30px; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; margin-bottom: 5px; }
 .who-is p { color: var(--ink); font-size: 13px; white-space: pre-wrap; }
+.second { position: fixed; border-left: 1px solid color-mix(in srgb, var(--line) 26%, transparent); }
+.visit .vs { color: var(--dim); font-weight: 400; }
+.pair .who-is { max-width: calc(50vw - 52px); }
+.pair .who-is .facts { display: none; }
+.pair .who-is.two { left: calc(50vw + 26px); }
+.score { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); border-collapse: collapse; pointer-events: none; font-size: 13px; background: color-mix(in srgb, var(--bg) 78%, transparent); border-radius: 4px; }
+.score th { font-weight: 400; color: var(--dim); padding: 2px 6px; text-align: center; min-width: 150px; }
+.score td { width: 78px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
+.score td:first-child { text-align: right; }
+.score .more { color: var(--hot); font-weight: 700; }
 .who-is .langs { color: var(--dim); font-size: 12.5px; margin-top: 3px; }
 .visit footer { position: absolute; left: 26px; right: 26px; bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; }
 .visit footer .key { flex: 1; min-width: 0; color: var(--dim); font-size: 12.5px; text-shadow: 0 0 6px var(--bg); }
@@ -212,6 +222,7 @@ dialog.profile { width: min(600px, calc(100vw - 32px)); }
   .visit footer { flex-direction: column; align-items: flex-start; gap: 10px; }
   .visit footer .key { flex: none; max-width: 100%; }
   .visit footer div { flex-wrap: wrap; }
+  .score { bottom: 118px; }
 }
 @media (max-width: 640px) {
   .visit header { height: 92px; flex-wrap: wrap; gap: 0 12px; padding: 0 14px; align-content: space-evenly; }
@@ -222,6 +233,12 @@ dialog.profile { width: min(600px, calc(100vw - 32px)); }
   .visit .trouble { top: 102px; }
   .who-is { top: 106px; left: 16px; }
   .who-is h1 { font-size: 24px; }
+  .pair .who-is { max-width: calc(100vw - 32px); }
+  .pair .who-is h1 { font-size: 19px; margin-bottom: 1px; }
+  .pair .who-is .facts { display: block; }
+  .pair .who-is .langs, .score { display: none; }
+  .pair .who-is.two { left: 16px; top: calc(var(--second) + 10px); }
+  .second { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--line) 26%, transparent); }
   .visit footer { left: 14px; right: 14px; bottom: 12px; flex-direction: column; align-items: stretch; gap: 10px; }
   .visit footer .key { font-size: 11.5px; }
   .visit footer div { flex-wrap: wrap; }

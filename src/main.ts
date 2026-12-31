@@ -78,6 +78,7 @@ let visitor: Visitor | null = null;
 /** Where the star stands follows from the room that the terminal leaves */
 function place(now = false) {
   const w = innerWidth, h = innerHeight;
+  if (away && visitor?.pair) return visitor.halves(w, h, now);
   space.resize(w, h);
   panels.moved();
   const l = $('.left').offsetWidth, r = $('.right').offsetWidth;
@@ -293,8 +294,8 @@ addEventListener('resize', () => place());
   matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { place(true); box.look(theme, set.quiet); requestAnimationFrame(() => tabs.redraw()); sharpness(); }, { once: true });
 })();
 new ResizeObserver(() => place()).observe($('main'));
-addEventListener('pointermove', (e) => { const free = !(e.target as HTMLElement).closest?.('main, aside, dialog, .card, .askbox, .hails, .visit'); space.point(e.clientX, free ? e.clientY : null); document.body.style.cursor = free && space.hover ? 'pointer' : ''; });
-deck.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('main, aside, .card, .askbox, .hails, .visit')) { if (!space.pick(e.clientX, e.clientY)) card(null); tabs.focus(); } });
+addEventListener('pointermove', (e) => { const free = !(e.target as HTMLElement).closest?.('main, aside, dialog, .card, .askbox, .hails, .visit'); const t = visitor?.under(e.clientX, e.clientY) ?? { s: space, x: e.clientX, y: e.clientY }; t.s.point(t.x, free ? t.y : null); document.body.style.cursor = free && t.s.hover ? 'pointer' : ''; });
+deck.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('main, aside, .card, .askbox, .hails, .visit')) { const t = visitor?.under(e.clientX, e.clientY) ?? { s: space, x: e.clientX, y: e.clientY }; if (!t.s.pick(t.x, t.y)) card(null); tabs.focus(); } });
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || document.querySelector('dialog')) return;
   // Escape belongs to the shell, unless something else is open
@@ -327,6 +328,7 @@ function chime() {
 // Nobody looks: nothing is drawn and hardly anything is asked
 function pace() {
   space.sleep(document.hidden);
+  visitor?.sleep(document.hidden);
   src.pace(document.hidden ? 0 : document.hasFocus() ? 1000 : 2000, set.agents);
 }
 for (const e of ['visibilitychange', 'focus', 'blur']) (e === 'visibilitychange' ? document : window).addEventListener(e, pace);
@@ -340,6 +342,7 @@ const loop = (t: number) => {
   if (t - last < every - 3) return void requestAnimationFrame(loop);
   last = t;
   space.tick(t, fps);
+  visitor?.tick(t, fps);
   if (document.hidden) return void setTimeout(() => requestAnimationFrame(loop), 400);
   if (every > 20) setTimeout(() => requestAnimationFrame(loop), every - 9);
   else requestAnimationFrame(loop);
@@ -375,7 +378,7 @@ place(true);
 await Promise.all(["13px 'JetBrains Mono'", "13px 'B612'", "700 13px 'B612'"].map((f) => document.fonts.load(f))).catch(() => {});
 space.rewrite();
 void tabs.add();
-visitor?.begin(q.get('github'));
+visitor?.begin(q.get('github'), q.get('vs'));
 requestAnimationFrame(loop);
 // The star is lit while the shell is ready already: nobody has to wait for the show
 setTimeout(() => {
