@@ -38,6 +38,12 @@
 
 **终端能正经干活。** 标签页、真彩色、链接、中文和表情、一万行历史。按 <kbd>⌘E</kbd> 可以让终端占据大部分窗口。
 
+## 两个 GitHub 账号比一比
+
+[![两个 GitHub 账号变成并排的星系，下面比较星数、项目数和关注者](docs/images/versus-zh.webp)](https://will21133.github.io/orbitdeck/play/?github=torvalds&vs=gvanrossum&lang=zh)
+
+两边用同一把尺子：星数一样多的项目，行星就一样大。打开[网页](https://will21133.github.io/orbitdeck/play/?lang=zh)，输入两个用户名，就能存成图片或复制链接。上图用的是公开数据，两位本人和 Orbitdeck 没有关系。
+
 ## 把星系放进你的 GitHub 主页
 
 [![一个 GitHub 账号变成会动的星系](docs/images/card.webp)](https://will21133.github.io/orbitdeck/play/?github=will21133&lang=zh)

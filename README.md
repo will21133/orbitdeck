@@ -38,6 +38,12 @@ If you miss [eDEX-UI](https://github.com/GitSquared/edex-ui), which was archived
 
 **A terminal you can work in.** Tabs, true colour, links, Chinese and emoji, 10,000 lines of history. <kbd>⌘E</kbd> gives the terminal most of the window.
 
+## Two GitHub accounts side by side
+
+[![Two GitHub accounts as star systems side by side, with stars, projects and followers compared](docs/images/versus.webp)](https://will21133.github.io/orbitdeck/play/?github=torvalds&vs=gvanrossum)
+
+Both use one scale: projects with equally many stars are equally large planets. Open [the page](https://will21133.github.io/orbitdeck/play/), type two names, and save the picture or copy the link. This one shows public data; neither person has anything to do with Orbitdeck.
+
 ## Your star system on your GitHub profile
 
 [![A GitHub account as a star system that moves](docs/images/card.webp)](https://will21133.github.io/orbitdeck/play/?github=will21133)
